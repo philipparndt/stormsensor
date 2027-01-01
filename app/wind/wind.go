@@ -32,6 +32,14 @@ func GetStatus() Status {
 
 type MessageType struct {
 	Wind float64 `json:"wind"`
+	// Highest wind since the previous message, optional. Wind is only the
+	// sample taken when the message was sent, so it misses most gusts.
+	Gust float64 `json:"gust"`
+}
+
+// strongest is the speed the storm threshold is compared with.
+func (m MessageType) strongest() float64 {
+	return max(m.Wind, m.Gust)
 }
 
 func Start(config config.Config) {
@@ -84,9 +92,9 @@ func resetTimer() {
 func consumeWind(wind MessageType) {
 	windSpeed := cfg.Storm.WindSpeed
 
-	if wind.Wind >= windSpeed {
+	if wind.strongest() >= windSpeed {
 		logger.Info("Wind speed exceeds threshold, resetting timer",
-			"wind", int(wind.Wind), "threshold", int(windSpeed))
+			"wind", int(wind.Wind), "gust", int(wind.strongest()), "threshold", int(windSpeed))
 
 		resetTimer()
 	} else if !initialized {
